@@ -6,11 +6,13 @@ The person at the keyboard is the operator. Visitors are not. Display mode keeps
 
 ## Install
 
-Download [dee-nice 0.1.0](https://github.com/mbutler/dee-nice/releases/tag/v0.1.0). Open `dee-nice.dmg` and drag **dee-nice** to Applications. There is no installer, and there is nothing else to install. mpv and ffmpeg are inside the app.
+Download [dee-nice 0.1.1](https://github.com/mbutler/dee-nice/releases/tag/v0.1.1). It needs macOS 15 Sequoia or later, on Apple Silicon or Intel. Open `dee-nice.dmg` and drag **dee-nice** to Applications. There is no installer, and there is nothing else to install. mpv and ffmpeg are inside the app.
+
+The earlier [0.1.0](https://github.com/mbutler/dee-nice/releases/tag/v0.1.0) image is Apple Silicon only. Its player was compiled for macOS 27, so it does not go fullscreen on Sequoia, and an Intel Mac cannot open it.
 
 The app lives in Applications. The videos live in their own folder. Do not put the app inside the video folder.
 
-This build is ad-hoc signed and not notarized. Gatekeeper on another Mac will block the downloaded app until it is signed with a Developer ID.
+This build is ad-hoc signed and not notarized. Gatekeeper on another Mac asks once before the downloaded app opens, until it is signed with a Developer ID.
 
 ## Run a show
 
@@ -89,7 +91,7 @@ cargo test --workspace --locked
 cargo run -p dee-nice
 ```
 
-`scripts/bundle-macos.sh` builds `dist/dee-nice.app` from the official mpv.app in `.tools/mpv-macos` and the conda-forge ffmpeg in `.tools/mpv/bin`, then writes `dist/dee-nice.dmg`. A build of mpv with the windowing backend disabled cannot be the bundled player.
+`scripts/bundle-macos.sh` builds a universal `dist/dee-nice.app` and writes `dist/dee-nice.dmg`. The player is mpv 0.41.0 for macOS 15, arm64 and Intel, fetched into `.tools` when it is missing. ffmpeg is the conda-forge 9.0.2 prefix at `.tools/mpv` for Apple Silicon and `.tools/ffmpeg-x86_64` for Intel. A build of mpv with the windowing backend disabled cannot be the bundled player.
 
 For development without the bundle, set `DEE_NICE_MPV` to an mpv that can open a window, or install `mpv` on `PATH`. Set `DEE_NICE_FFMPEG` and `DEE_NICE_FFPROBE` the same way, or leave ffmpeg on `PATH`. Without ffmpeg, assigned clips play as the original files. The ordinary tests do not need either tool. `display_mode_switches_locks_and_quits` is ignored until `DEE_NICE_MPV` is set.
 

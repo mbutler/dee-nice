@@ -16,7 +16,9 @@
 //! Where the shell finds mpv, ffmpeg, and ffprobe.
 //!
 //! A copy beside this executable wins, including an mpv.app nested in the same
-//! folder. Then the `DEE_NICE_*` override. `PATH` is the developer fallback.
+//! folder. A universal app keeps each architecture in its own folder, named
+//! with this process's `std::env::consts::ARCH`, and that folder is next. Then
+//! the `DEE_NICE_*` override. `PATH` is the developer fallback.
 
 use std::path::{Path, PathBuf};
 
@@ -37,9 +39,22 @@ fn bundled_tool(file_name: &str) -> Option<PathBuf> {
 }
 
 pub(crate) fn bundled_in(dir: &Path, file_name: &str) -> Option<PathBuf> {
+    bundled_for_arch(dir, file_name, std::env::consts::ARCH)
+}
+
+fn bundled_for_arch(dir: &Path, file_name: &str, arch: &str) -> Option<PathBuf> {
+    file_in(dir, file_name).or_else(|| file_in(&dir.join(arch), file_name))
+}
+
+/// A tool file, a conda-style `bin/` tool, or the executable inside `name.app`.
+fn file_in(dir: &Path, file_name: &str) -> Option<PathBuf> {
     let sibling = dir.join(file_name);
     if sibling.is_file() {
         return Some(sibling);
+    }
+    let in_bin = dir.join("bin").join(file_name);
+    if in_bin.is_file() {
+        return Some(in_bin);
     }
     let nested = dir
         .join(format!("{file_name}.app"))
@@ -114,5 +129,31 @@ mod tests {
         fs::write(&nested, b"nested").unwrap();
         assert_eq!(bundled_in(&dir.0, "mpv"), Some(nested));
         assert_eq!(bundled_in(&dir.0, "ffmpeg"), None);
+    }
+
+    #[test]
+    fn the_running_arch_folder_supplies_a_bin_tool_and_a_nested_player() {
+        let dir = TempDir::new();
+        let arch = dir.0.join("x86_64");
+        let ffmpeg = arch.join("bin/ffmpeg");
+        fs::create_dir_all(ffmpeg.parent().unwrap()).unwrap();
+        fs::write(&ffmpeg, b"ffmpeg").unwrap();
+        let nested = arch.join("mpv.app/Contents/MacOS/mpv");
+        fs::create_dir_all(nested.parent().unwrap()).unwrap();
+        fs::write(&nested, b"mpv").unwrap();
+        assert_eq!(bundled_for_arch(&dir.0, "ffmpeg", "x86_64"), Some(ffmpeg));
+        assert_eq!(bundled_for_arch(&dir.0, "mpv", "x86_64"), Some(nested));
+        assert_eq!(bundled_for_arch(&dir.0, "ffmpeg", "aarch64"), None);
+    }
+
+    #[test]
+    fn a_sibling_wins_over_the_arch_folder() {
+        let dir = TempDir::new();
+        let sibling = dir.0.join("ffmpeg");
+        fs::write(&sibling, b"sibling").unwrap();
+        let arch_bin = dir.0.join("aarch64/bin");
+        fs::create_dir_all(&arch_bin).unwrap();
+        fs::write(arch_bin.join("ffmpeg"), b"arch").unwrap();
+        assert_eq!(bundled_for_arch(&dir.0, "ffmpeg", "aarch64"), Some(sibling));
     }
 }

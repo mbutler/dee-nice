@@ -40,7 +40,7 @@ An assigned clip that already fits this Mac and this display plays as itself. A 
 
 A person who is not a developer gets one Mac application. They open it. They do not install mpv, ffmpeg, Homebrew, or anything else.
 
-That application is a `dee-nice.app` bundle. Finder shows it as one icon. Inside it, next to the dee-nice binary, are private copies of mpv and ffmpeg. The app looks beside itself before it looks on `PATH`. `scripts/bundle-macos.sh` builds that bundle for a local proof. A build of mpv with the windowing backend disabled cannot be the copy we ship. dee-nice is licensed under the GNU General Public License, version 3 or any later version. Notarization is still required before anyone else opens a downloaded copy.
+That application is a `dee-nice.app` bundle. Finder shows it as one icon. It runs on Apple Silicon and Intel, on macOS 15 or later. Inside it are private copies of mpv and ffmpeg for each architecture, and the running app uses its own copy. `scripts/bundle-macos.sh` builds that bundle for a local proof. A build of mpv with the windowing backend disabled cannot be the copy we ship. The bundled player is mpv 0.41.0 for macOS 15. dee-nice is licensed under the GNU General Public License, version 3 or any later version. Notarization is still required before anyone else opens a downloaded copy.
 
 A single Mach-O file with those tools packed inside and unpacked on launch is possible, and it is the wrong shape on macOS. Gatekeeper, notarization, and library paths expect an app bundle. The download is one `.dmg`: `scripts/bundle-macos.sh` writes `dist/dee-nice.dmg`, with the app and an Applications shortcut inside.
 

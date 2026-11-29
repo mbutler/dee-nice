@@ -2,9 +2,9 @@
 
 Current milestone: assign clips to keys, choose a display, and play one looping clip fullscreen with hard cuts, lock, and exit.
 
-Active task: none. Tasks 001 and 002 are done. The show file lives in the video folder, assigned clips that do not fit this Mac get a lighter copy outside that folder, and `scripts/bundle-macos.sh` builds one `dee-nice.app`. dee-nice is GPL-3.0-or-later. The next slice is notarization before that app is handed to anyone.
+Active task: none. Tasks 001 and 002 are done. The show file lives in the video folder, assigned clips that do not fit this Mac get a lighter copy outside that folder, and `scripts/bundle-macos.sh` builds one universal `dee-nice.app`. dee-nice is GPL-3.0-or-later. The app needs macOS 15. The next slice is notarization, so the first open on another Mac still asks the operator to confirm the app.
 
-Checkpoint: `1994a15` on `main`. Release [v0.1.0](https://github.com/mbutler/dee-nice/releases/tag/v0.1.0) publishes `dee-nice.dmg`. That published image has no app icon. The bundle script now copies `AppIcon.icns`, the eframe mark already used in the Dock.
+Checkpoint: `05f35d0` on `main`. Release [v0.1.1](https://github.com/mbutler/dee-nice/releases/tag/v0.1.1) publishes the universal `dee-nice.dmg` for macOS 15, Apple Silicon and Intel. Release [v0.1.0](https://github.com/mbutler/dee-nice/releases/tag/v0.1.0) remains the earlier Apple Silicon image, whose player needs macOS 27.
 
 ## Working behavior
 
@@ -18,28 +18,29 @@ Thumbnails are made one at a time with ffmpeg and stored in `~/Library/Applicati
 
 ## Verification
 
-On 22 November 2026, macOS arm64, Rust 1.100.0:
+On 28 November 2026, macOS arm64, Rust 1.100.0:
 
 ```bash
 cargo fmt --all -- --check
+cargo check --workspace --all-targets --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
 
-`cargo test` ran 22 core tests and 32 desktop tests, with 2 desktop tests ignored. A divided layout was not watched on a display in that run. With `DEE_NICE_MPV` pointed at the official mpv 0.42.0 macOS 27 build, `display_mode_switches_locks_and_quits` passed earlier the same day: fullscreen was true, A loaded `red.mp4`, B cut to `blue.mp4`, Ctrl+Shift+L left B playing when A was pressed again, and Ctrl+Shift+K returned "Left display mode." That ignored test was not part of the later locked run.
+`cargo test` ran 22 core tests and 34 desktop tests, with 2 desktop tests ignored. A divided layout was not watched on a display in that run. On 22 November 2026, with `DEE_NICE_MPV` pointed at the official mpv 0.42.0 macOS 27 build, `display_mode_switches_locks_and_quits` passed: fullscreen was true, A loaded `red.mp4`, B cut to `blue.mp4`, Ctrl+Shift+L left B playing when A was pressed again, and Ctrl+Shift+K returned "Left display mode." That ignored test was not part of the later locked run. It has not been repeated against the bundled mpv 0.41.0.
 
 The conda-forge ffmpeg at `.tools/mpv/bin/ffmpeg` encoded `/tmp/dee-nice-demo/red.mp4` with `h264_videotoolbox` to a 320×180 H.264 file, and wrote a 240×136 PNG thumbnail with the same seek and scale the setup window uses.
 
-`scripts/bundle-macos.sh` built `dist/dee-nice.app` and `dist/dee-nice.dmg` on 22 November 2026 from the current tree. `codesign --verify --deep --strict` accepted the app. Clearing the quarantine attribute on `libMoltenVK.dylib` was denied; the signature check still succeeded. With `PATH` limited to `/usr/bin:/bin`, the nested mpv printed 0.42.0 and the bundled ffmpeg printed 9.0.2. The disk image is 115 MB and contains `dee-nice.app` plus an Applications shortcut. The app launched from that bundle and then quit. This Mac has no Developer ID, so the image is ad-hoc signed and not notarized.
+`scripts/bundle-macos.sh` built `dist/dee-nice.app` and `dist/dee-nice.dmg` on 28 November 2026 from the current tree. `dee-nice` is a universal binary, arm64 and x86_64, each slice stamped macOS 11.0. The bundle minimum is macOS 15.0. `codesign --verify --deep --strict` accepted the app. Clearing the quarantine attribute on both copies of `libMoltenVK.dylib` was denied; the signature check still succeeded. The arm64 mpv printed 0.41.0 and the arm64 ffmpeg printed 9.0.2. The x86_64 copies printed the same versions under Rosetta. The disk image is 231 MB and contains `dee-nice.app` plus an Applications shortcut. The app launched from that bundle and then quit. This Mac has no Developer ID, so the image is ad-hoc signed and not notarized. Fullscreen was not run on the Sequoia 15.7.3 MacBook, and the app was not opened on the Intel iMac.
 
 The operator opened the setup window on 22 November 2026, pointed it at a folder of videos, and confirmed the screen works. An earlier build painted an egui id clash across the video list and the key grid; those scroll areas now have separate ids.
 
 ## Remaining work
 
 - Engine, fade, and the two chords are fixed. They are not settings. A pinned derivative size is also deferred.
-- Release v0.1.0 is ad-hoc signed and not notarized. Another Mac will block the downloaded app until it is signed with a Developer ID and notarized. The ffmpeg inside the app is the local conda-forge build. The nested player is the official mpv 0.42.0 macOS app. The conda-forge mpv in `.tools/mpv` is built with Cocoa disabled and is not copied into the bundle. `cargo run` still uses `DEE_NICE_MPV`, `DEE_NICE_FFMPEG`, `DEE_NICE_FFPROBE`, or `PATH`.
+- The published v0.1.0 image is the earlier Apple Silicon build. Its player is mpv 0.42.0 for macOS 27, so Sequoia cannot go fullscreen and an Intel Mac cannot open the app. The new local image replaces that player with mpv 0.41.0 for macOS 15, arm64 and Intel, and bundles a matching ffmpeg for each. An Intel Mac on anything older than Sequoia still cannot run the player. The image is ad-hoc signed and not notarized, so the first open asks the operator to confirm it. The conda-forge mpv in `.tools/mpv` is built with Cocoa disabled and is not copied into the bundle. `cargo run` still uses `DEE_NICE_MPV`, `DEE_NICE_FFMPEG`, `DEE_NICE_FFPROBE`, or `PATH`.
 - Windows and Linux are not verified.
 
 ## Next action
 
-Notarize `dee-nice.app` before handing it to anyone. Do not add settings for the fixed MVP choices.
+[v0.1.1](https://github.com/mbutler/dee-nice/releases/tag/v0.1.1) is the download. On the MacBook Pro, confirm fullscreen. On the iMac, confirm it opens; that Mac has to be on macOS 15. Notarize before a later download should open with no confirmation. Do not add settings for the fixed MVP choices.
